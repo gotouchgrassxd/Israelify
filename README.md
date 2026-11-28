@@ -12,5 +12,5 @@ Usage:
 - Inside the VAB, the KSP original soundtrack is replaced by "Hava Nagila".
 - Kerbal's speak Hebrew instead of backward Spanish.
 
+<img width="524" height="381" alt="KerbalIsrael" src="https://github.com/user-attachments/assets/0bbc5a8f-e8c0-4003-abb6-cca0d89bad38" />
 
-https://www.google.com/url?sa=t&source=web&rct=j&url=https%3A%2F%2Fpl.wikipedia.org%2Fwiki%2FPlik%3AFlag_of_Israel.svg&ved=0CBcQjRxqFwoTCKjov7Xjq5gDFQAAAAAdAAAAABA4&opi=89978449
