@@ -1,0 +1,105 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace IsraelKSP
+{
+    // Starts once at game load, survives every scene, and puts the flag on every
+    // loaded material (parts, Kerbals, KSC buildings, planets, terrain, sky models).
+    [KSPAddon((KSPAddon.Startup)0, true)]
+    [KSPAddon((KSPAddon.Startup)1, false)]
+    [KSPAddon((KSPAddon.Startup)2, false)]
+    [KSPAddon((KSPAddon.Startup)3, false)]
+    [KSPAddon((KSPAddon.Startup)4, false)]
+    [KSPAddon((KSPAddon.Startup)5, false)]
+    [KSPAddon((KSPAddon.Startup)6, false)]
+    [KSPAddon((KSPAddon.Startup)7, false)]
+    [KSPAddon((KSPAddon.Startup)8, false)]
+    [KSPAddon((KSPAddon.Startup)9, false)]
+    [KSPAddon((KSPAddon.Startup)10, false)]
+    [KSPAddon((KSPAddon.Startup)11, false)]
+    [KSPAddon((KSPAddon.Startup)12, false)]
+    [KSPAddon((KSPAddon.Startup)13, false)]
+    [KSPAddon((KSPAddon.Startup)14, false)]
+    public class IsraelEverywhere : MonoBehaviour
+    {
+        static Texture2D flag;
+        static readonly HashSet<int> done = new HashSet<int>();
+        static readonly HashSet<string> logged = new HashSet<string>();
+        int pass = 0;
+        static bool running = false;
+        static IsraelEverywhere() { Debug.Log("[IsraelKSP] plugin type loaded"); }
+        void Awake() { Debug.Log("[IsraelKSP] Awake"); }
+        void OnDestroy() { if (ReferenceEquals(owner, this)) running = false; }
+        static object owner;
+
+        void Start()
+        {
+            if (running) return;       // another copy is already doing the work
+            running = true; owner = this;
+            Object.DontDestroyOnLoad(gameObject);
+            string path = Path.Combine(Application.dataPath, "../GameData/IsraelKSP/Textures/flag.png");
+            if (!File.Exists(path)) { Debug.LogError("[IsraelKSP] flag.png not found: " + path); return; }
+            flag = new Texture2D(2, 2, TextureFormat.RGBA32, true);
+            flag.LoadImage(File.ReadAllBytes(path));
+            flag.wrapMode = TextureWrapMode.Repeat;
+            flag.filterMode = FilterMode.Trilinear;
+            Debug.Log("[IsraelKSP] loaded, flag texture ready");
+            StartCoroutine(Loop());
+        }
+
+        IEnumerator Loop()
+        {
+            while (true)
+            {
+                pass++;
+                if (pass % 10 == 0) done.Clear();   // re-check now and then in case the game reset a texture
+                try { Apply(); } catch (System.Exception e) { Debug.LogError("[IsraelKSP] " + e); }
+                yield return new WaitForSeconds(3f);
+            }
+        }
+
+        static bool KeepProp(string prop)
+        {
+            string p = prop.ToLowerInvariant();
+            return p.Contains("bump") || p.Contains("normal") || p.Contains("emissive") ||
+                   p.Contains("spec") || p.Contains("mask") || p.Contains("ramp");
+        }
+
+        static bool SkipShader(string s)
+        {
+            string l = s.ToLowerInvariant();
+            return l.StartsWith("ui/") || l.StartsWith("gui/") || l.StartsWith("hidden/") ||
+                   l.Contains("text") || l.Contains("font") || l.Contains("sprite") ||
+                   l.Contains("particle") || l.Contains("skybox") || l.Contains("legacy shaders/particles");
+        }
+
+        void Apply()
+        {
+            int changed = 0;
+            foreach (Material m in Resources.FindObjectsOfTypeAll<Material>())
+            {
+                if (m == null || m.shader == null) continue;
+                if (!done.Add(m.GetInstanceID())) continue;
+                string sh = m.shader.name;
+                if (SkipShader(sh)) continue;
+                string[] props = m.GetTexturePropertyNames();
+                if (props == null) continue;
+                bool any = false;
+                foreach (string prop in props)
+                {
+                    Texture t = m.GetTexture(prop);
+                    if (t == null || !(t is Texture2D) || t == flag) continue;
+                    if (KeepProp(prop)) continue;
+                    m.SetTexture(prop, flag);
+                    any = true;
+                }
+                if (any) changed++;
+                if (logged.Add(sh) && logged.Count < 200)
+                    Debug.Log("[IsraelKSP] shader " + sh + " props: " + string.Join(",", props));
+            }
+            if (changed > 0) Debug.Log("[IsraelKSP] pass " + pass + ": flagged " + changed + " materials");
+        }
+    }
+}
